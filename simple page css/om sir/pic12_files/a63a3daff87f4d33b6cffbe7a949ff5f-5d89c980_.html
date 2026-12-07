@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<!-- saved from url=(0093)https://cdn-in.pagesense.io/js/frame/7nbagtjv/a63a3daff87f4d33b6cffbe7a949ff5f-5d89c980_.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title></title>
+</head>
+
+<body>
+<script type="text/javascript">
+
+// Per-project configuration. When this file is published per project by the
+// backend (FramePagePublisher) the placeholder below is replaced with
+//     window.__PS_FRAME = {"p": "<project_key>", "domains": ["shop.example.com", ...]};
+// and the object is served with a matching `Content-Security-Policy:
+// frame-ancestors ...` header, so the browser refuses to render this frame on
+// any other site. The legacy static copy keeps the placeholder (legacy mode).
+window.__PS_FRAME = {"p":"a63a3daff87f4d33b6cffbe7a949ff5f","domains":["arattai.in","arattaibusiness.in","bigin.com","desk.localzoho.com","marketplace.bigin.com","marketplace.localbigin.com","marketplace.localzoho.com","marketplace.manageengine.com","marketplacesdt.localzoho.com","prewww.bigin.com","store.zoho.uk","trainercentral.com","vanihq.com","zoho-mcp-manual-tool-guide.onslate.in","zoho.com","zohocrm.dev","zohoflow.com","zohohelp.com"]};
+
+var frameConfig = (function() {
+    var inlinedConfig = (typeof window.__PS_FRAME === 'object' && window.__PS_FRAME) ? window.__PS_FRAME : {};
+    var projectKey = inlinedConfig.p;
+    // Project keys are opaque identifiers; refuse anything that could not be a
+    // cookie-name fragment.
+    if (typeof projectKey !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(projectKey)) {
+        projectKey = "";
+    }
+    var authorisedDomains = Array.isArray(inlinedConfig.domains) ? inlinedConfig.domains : null;
+    return { projectKey: projectKey, authorisedDomains: authorisedDomains };
+})();
+
+// Every cookie / storage name is namespaced by project so a frame that is
+// legitimately embedded for one project can never reach another project's
+// data. Legacy (no project key) keeps the historical names. There is
+// deliberately no fallback from a namespaced name to a bare one.
+function namespacedStorageKey(storageKey) {
+    return frameConfig.projectKey ? frameConfig.projectKey + "_" + storageKey : storageKey;
+}
+
+function hostnameFromOrigin(origin) {
+    var originMatch = /^https?:\/\/([^\/:?#]+)/i.exec(origin || "");
+    return originMatch ? originMatch[1].toLowerCase().replace(/^www\./, "") : null;
+}
+
+// The embedder is allowed only when its hostname equals a listed domain after
+// stripping a leading "www." (subdomains are separate entries, matching the
+// frame-ancestors header). Without a server-supplied list (legacy static frame)
+// there is nothing to check against and only the parent-only rule applies.
+function isAllowedEmbedderOrigin(origin) {
+    if (!frameConfig.authorisedDomains) {
+        return true;
+    }
+    var embedderHostname = hostnameFromOrigin(origin);
+    if (!embedderHostname) {
+        return false;
+    }
+    for (var index = 0; index < frameConfig.authorisedDomains.length; index++) {
+        var authorisedDomain = String(frameConfig.authorisedDomains[index]).toLowerCase().replace(/^www\./, "");
+        if (authorisedDomain && embedderHostname === authorisedDomain) {
+            return true;
+        }
+    }
+    return false;
+}
+
+var receiver = function(message) {
+
+     
+    var data = message.data;
+    if (!(typeof data == 'object')) {
+        return;
+    }
+
+    // Only the window that embeds this frame may drive it: never a sibling
+    // iframe (third-party ad), a popup or a nested frame.
+    if (message.source !== window.parent) {
+        return;
+    }
+
+    // Project-aware mode: the embedder must be one of the project's authorised
+    // domains. The frame-ancestors header already keeps other sites from
+    // rendering this frame; this is the in-page half of the same rule.
+    if (!isAllowedEmbedderOrigin(message.origin)) {
+        return;
+    }
+
+    // Replies go back to the exact sender only, addressed to its origin,
+    // never broadcast with "*".
+    var replyToSender = function(response) {
+        var senderWindow = message.source || parent;
+        senderWindow.postMessage(response, message.origin);
+    };
+
+    var COMMUNICATIONTYPE = {
+        SET: 1,
+        GET: 2,
+        SEND: 3,
+        REVENUESET:4,
+        REVENUEGET:5,
+        GETONLY: 6,
+        SETONLY: 7,
+        SESSSIONSET : 9,
+        SETDATAINLOCALSTORAGE : 10,
+        DELETESESSIONCOOKIES : 11,
+        ISTPCOOKIEENABLED: 12,
+
+        STATUS: 0
+    }
+
+    function getCookie(cks) {
+
+        var urlck = "zab_" + namespacedStorageKey(cks.key);
+
+        if (!cookieHandler.checkCookieExists(urlck)) {
+            return;
+        }
+
+        var urlcookie = JSON.parse(cookieHandler.getCookieValue(urlck));
+
+        var data = {};
+        data.type = COMMUNICATIONTYPE.GET;
+        data.value = urlcookie ? urlcookie : null;
+        data.callback = cks.callback;
+
+        cookieHandler.deleteCookie(urlck);
+        replyToSender(data);
+    }
+    
+    function getOnlyCookie(cks) {
+
+        var urlck = "zab_" + namespacedStorageKey(cks.key);
+
+        // Exact-name lookup; the key must never be interpreted as a pattern.
+        var urlcookie = cookieHandler.getRawCookieValue(urlck);
+
+        var data = {};
+        data.type = COMMUNICATIONTYPE.GET;
+        data.value = urlcookie ? urlcookie : null;
+        data.callback = cks.callback;
+        replyToSender(data);
+    }
+    
+    function setOnlyCookie(data) {
+
+        if (!(typeof data == 'object')) {
+            return;
+        }
+
+        for (var key in data) {
+            if (data.hasOwnProperty(key)) {
+
+
+                var useragent  = navigator.userAgent;
+                if(sameSiteHandler.shouldEnableSameSiteNone(useragent)) {
+                    document.cookie = "zab_" + namespacedStorageKey(key) + "=" +  data[key] + ";samesite=none;secure";
+                }else{
+                    document.cookie = "zab_" + namespacedStorageKey(key) + "=" +  data[key] + ";";
+                }
+                
+            }
+        }
+        replyToSender("");
+    }
+
+    function setCookie(data) {
+
+        if (!(typeof data == 'object')) {
+            return;
+        }
+
+        for (var key in data) {
+            if (data.hasOwnProperty(key)) {
+                cookieHandler.setCookie("zab_" + namespacedStorageKey(key), data[key], 1);
+            }
+        }
+        replyToSender("");
+    }
+    function setRevenueCookie(data) {
+
+        if (!(typeof data == 'object')) {
+            return;
+        }
+
+        for (var key in data) {
+            if (data.hasOwnProperty(key)) {
+                var revchk = "zab_" + namespacedStorageKey(key);
+                if (cookieHandler.checkCookieExists(revchk)) {
+                    return ;
+                }else{
+                    cookieHandler.setCookie("zab_" + namespacedStorageKey(key), data[key], 1);
+                }
+                
+            }
+        }
+        replyToSender("");
+    }
+    function getRevenueCookie(cks) {
+
+        var urlck = "zab_" + namespacedStorageKey(cks.key);
+
+        if (!cookieHandler.checkCookieExists(urlck)) {
+            return;
+        }
+
+        var urlcookie = JSON.parse(cookieHandler.getCookieValue(urlck));
+
+        var data = {};
+        data.type = COMMUNICATIONTYPE.REVENUEGET;
+        data.value = urlcookie ? urlcookie : null;
+        data.callback = cks.callback;
+        data.revenue = cks.revenue;
+        cookieHandler.deleteCookie(urlck);
+        replyToSender(data);
+    }
+   
+    // Unused: no tracker sends message type 9 (SESSSIONSET). It was the last caller
+    // of sendDataToServer.
+    // function setSessionCookies(data) {
+    
+    //     var obj = {};
+    //     obj.expDetails = {}; 
+    //     if(cookieHandler.exists(data.exp) && cookieHandler.exists(data.callback)) {
+
+    //         for (var expId in data.exp) {
+    //             if (cookieHandler.checkCookieExists("zsr" + expId)) { //No I18N
+    //                 var sessionCookie = cookieHandler.getCookieValue("zsr" + expId); //No I18N
+    //                 var timePageNoCookie = cookieHandler.getCookieValue(sessionCookie);
+    //                 var splitArray = timePageNoCookie.split('-')
+    //                 var time = splitArray[0];
+    //                 var pageNo = splitArray[1];
+    //                 obj.expDetails[expId] = {};
+    //                 obj.expDetails[expId].cookie = sessionCookie;
+    //                 obj.expDetails.firstTimeStamp = time; 
+    //                 obj.expDetails.pageNo = ++pageNo;
+    //                 obj.expDetails.lastInteractedTime = Number(splitArray[2]);
+    //                 if(new Date().getTime() - Number(splitArray[2]) >  30 * 60 *1000) {
+    //                     obj.expDetails.lastInteractedTime = "timeout";
+    //                     deleteSessionCookies(data);
+    //                 } else {
+    //                     var timePageNo = time + "-" + pageNo + "-" + new Date().getTime();
+    //                     cookieHandler.addCookie(sessionCookie, timePageNo, Number(time));
+    //                 }
+    //             } else {
+    //                 var uniqueId = cookieHandler.generateUniqueId("zsrv"); //No I18N
+    //                 var firstTimeStamp = new Date().getTime();
+    //                 var timePageNo = firstTimeStamp + "-" + 1 + "-" + firstTimeStamp;
+    //                 cookieHandler.addCookie("zsr" + expId, uniqueId, firstTimeStamp); //No I18N
+    //                 cookieHandler.addCookie(uniqueId, timePageNo, firstTimeStamp);
+    //                 obj.expDetails[expId] = {};
+    //                 obj.expDetails[expId].cookie = uniqueId;
+    //                 obj.expDetails.firstTimeStamp = firstTimeStamp; 
+    //                 obj.expDetails.pageNo = 1;
+    //                 obj.expDetails.lastInteractedTime = firstTimeStamp;
+    //             }
+    //             checkDataExistsInLocalStorage(expId, data.url);
+    //         }
+    //     }
+
+    //     obj.type =  COMMUNICATIONTYPE.SESSSIONSET;
+    //     obj.callback = data.callback;
+    //     parent.postMessage(obj, "*");
+    // }
+
+    
+    // Unused: no tracker sends message type 3 (SEND). It posted caller-supplied data to a
+    // caller-supplied URL and then acknowledged the parent.
+    // function sendData(data) {
+
+    //     if (!(typeof data == 'object')) {
+    //         return;
+    //     }
+
+    //     sendDataToServer(data.url, data.value);
+    //     parent.postMessage("", "*");
+    // }
+
+    function setDataInLocalStorage(data) {
+
+        try {
+            var storage = window['localStorage'];
+            storage.setItem(namespacedStorageKey(data.data.key), JSON.stringify(data.data.data));
+        }
+        catch(e) {
+        }
+
+        
+    }
+
+    // Unused: its only caller, setSessionCookies (type 9), is disabled above and it
+    // referenced the disabled sendDataToServer.
+    // function checkDataExistsInLocalStorage(expId, url) {
+    //     if (typeof(Storage) !== "undefined") {
+    //         if(cookieHandler.exists(localStorage.getItem(expId))) {
+    //             sendDataToServer(url, JSON.parse(localStorage.getItem(expId)));
+    //         }
+    //     }      
+    // }
+
+    function deleteSessionCookies(data) {
+
+        var expObj = data.exp;
+        for (var expId in expObj) {
+            if(expObj.hasOwnProperty(expId)) {
+                var sessionCookie = cookieHandler.getCookieValue("zsr" + namespacedStorageKey(expId)); //No I18N
+                cookieHandler.deleteCookie("zsr" + namespacedStorageKey(expId));
+                cookieHandler.deleteCookie(sessionCookie);
+            }
+        }
+    }
+    
+    function isThirdPartyEnabled(cks) {
+        var key = "ztpctest";
+        cookieHandler.setCookie(key, "tpcvalue");
+        var value = cookieHandler.getCookieValue(key);
+        
+        var data = {};
+        data.type = COMMUNICATIONTYPE.ISTPCOOKIEENABLED;
+        data.value = cookieHandler.exists(value);
+        data.callback = cks.callback;
+
+        cookieHandler.deleteCookie(key);
+        replyToSender(data);
+        cookieHandler.deleteCookie(key);
+    }
+
+
+    switch (data.type) {
+        case 1:
+            setCookie(data.cks);
+            break;
+        case 2:
+            getCookie(data.cks);
+            break;
+        // case 3:
+        //     sendData(data._data);
+        //     break;
+        case 4:
+            setRevenueCookie(data.cks);
+            break;
+        case 5:
+            getRevenueCookie(data.cks);
+            break;
+        case COMMUNICATIONTYPE.GETONLY:
+            getOnlyCookie(data.cks);
+            break;
+        case COMMUNICATIONTYPE.SETONLY:
+            setOnlyCookie(data.cks);
+            break;
+        // case COMMUNICATIONTYPE.SESSSIONSET:
+        //     setSessionCookies(data);  
+        //     break;
+        case COMMUNICATIONTYPE.SETDATAINLOCALSTORAGE:
+            setDataInLocalStorage(data);
+            break;   
+        case COMMUNICATIONTYPE.DELETESESSIONCOOKIES:
+            deleteSessionCookies(data.data);   
+            break;
+        case COMMUNICATIONTYPE.ISTPCOOKIEENABLED:
+            isThirdPartyEnabled(data.cks);
+            break;
+            default:
+
+            break;
+    }
+
+}
+// Unused: both callers (sendData, type 3, and setSessionCookies, type 9) are disabled
+// above, so this frame no longer issues any network request.
+// var sendDataToServer = function(url, data) {
+
+//     function createCORSRequest(method, url) {
+
+//         var xhr = new XMLHttpRequest();
+//         if ("withCredentials" in xhr) {
+//             xhr.open(method, url, true);
+//         } else if (typeof XDomainRequest != "undefined") {
+//             xhr = new XDomainRequest();
+//             xhr.open(method, url);
+//         } else {
+//             xhr = null;
+//         }
+//         return xhr;
+//     }
+
+//     function makeCorsRequest(url, data) {
+
+//         var xhr = createCORSRequest('POST', url); //NO I18N
+//         try {
+//             if (xhr) {
+                
+//                 xhr.setRequestHeader('Content-Type', 'text/plain');
+//                 xhr.send(data);
+//                 return;
+//             }
+//         } catch (e) {}
+//     }
+
+//     if (!url || !data) {
+//         return;
+//     }
+    
+//     if(!checkSessionCookie(data.srrd)) {
+//         return;
+//     }
+
+//     updateLastInteractedTime(data);
+    
+//     makeCorsRequest(url,JSON.stringify(data));
+    
+//     if (typeof(Storage) !== "undefined") {
+//        localStorage.removeItem(data.srrd[0].b); 
+//     }
+// };
+
+// Unused: only called from the disabled sendDataToServer.
+// function updateLastInteractedTime(data) {
+//
+//     for(var i in data.srrd){
+//          if(cookieHandler.checkCookieExists("zsr"+ data.srrd[i].b)){
+//             if(data.spf && data.spf.lit) {
+//                 var sessionCookie = cookieHandler.getCookieValue("zsr" + data.srrd[i].b); //No I18N
+//                 if(cookieHandler.checkCookieExists(sessionCookie)) {
+//                     var timePageNoCookie = cookieHandler.getCookieValue(sessionCookie);
+//                     var splitArray = timePageNoCookie.split('-')
+//                     var time = splitArray[0];
+//                     var pageNo = splitArray[1];
+//                     var timePageNo = time + "-" + pageNo + "-" + new Date().getTime();
+//                     cookieHandler.addCookie(sessionCookie, timePageNo, Number(time));
+//                 }
+//             }
+//          }
+//     }
+//
+// }
+
+// Unused: only called from the disabled sendDataToServer.
+// function checkSessionCookie(srrd) {
+//
+//     for(var i in srrd){
+//          if(cookieHandler.checkCookieExists("zsr"+ srrd[i].b)){
+//            return true;
+//          }
+//     }
+//
+//     return false;
+// }
+
+
+var cookieHandler = {
+
+    setCookie: function(cname, cvalue, exp) {
+
+        var expires = "";
+        if (exp) {
+
+            var date = new Date();
+            date.setTime(date.getTime() + (exp * 24 * 60 * 60 * 1000));
+            expires = ";expires=" + date.toUTCString(); //No I18N
+        }
+        var useragent  = navigator.userAgent;
+        if(sameSiteHandler.shouldEnableSameSiteNone(useragent)) {
+            document.cookie = encodeURIComponent(cname) + "=" + encodeURIComponent(cvalue) + expires + ";path=/;samesite=none;secure";
+        }else{
+            document.cookie = encodeURIComponent(cname) + "=" + encodeURIComponent(cvalue) + expires + ";path=/";
+        }
+       
+
+    },
+    
+    addCookie: function(cname, cvalue, exp) {
+
+        var expires = "";
+        if (exp) {
+            var date =new Date(exp);
+            date.setTime( exp + ( 2 * 60 * 60 * 1000));
+            expires = ";expires=" + date.toUTCString(); //No I18N
+        }
+
+        var useragent  = navigator.userAgent;
+        if(sameSiteHandler.shouldEnableSameSiteNone(useragent)) {
+            document.cookie = encodeURIComponent(cname) + "=" + encodeURIComponent(cvalue) + expires + ";path=/;samesite=none;secure";
+         }else{
+            document.cookie = encodeURIComponent(cname) + "=" + encodeURIComponent(cvalue) + expires + ";path=/";
+        }
+
+    },
+    deleteCookie: function(name) {
+        document.cookie = encodeURIComponent(name) + '=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+    },
+    getCookieValue: function(cname) {
+
+        var name = encodeURIComponent(cname) + "=";
+        var cookies = document.cookie;
+        var carray = cookies.split(';');
+
+        for (var i = 0; i < carray.length; i++) {
+
+            var cookie = carray[i];
+            while (cookie.charAt(0) == ' ') {
+                cookie = cookie.substring(1);
+            }
+            if (cookie.indexOf(name) == 0) {
+                return decodeURIComponent(cookie.substring(name.length, cookie.length));
+            }
+        }
+        return "";
+    },
+    // Exact-name variant that returns the raw (non-decoded) value, as written
+    // by setOnlyCookie. Returns null when the cookie does not exist.
+    getRawCookieValue: function(cookieName) {
+
+        var cookiePrefix = cookieName + "=";
+        var cookieEntries = document.cookie.split(';');
+
+        for (var index = 0; index < cookieEntries.length; index++) {
+
+            var cookieEntry = cookieEntries[index];
+            while (cookieEntry.charAt(0) == ' ') {
+                cookieEntry = cookieEntry.substring(1);
+            }
+            if (cookieEntry.indexOf(cookiePrefix) == 0) {
+                return cookieEntry.substring(cookiePrefix.length, cookieEntry.length);
+            }
+        }
+        return null;
+    },
+    checkCookieExists: function(cname) {
+
+        var cvalue = cookieHandler.getCookieValue(cname);
+        if (cvalue == "") {
+            return false;
+        }
+        return true;
+    },
+ 
+    exists: function(value) {
+
+            if (value === undefined || value === null || value === "") {
+                return false;
+            }
+            if (typeof value == 'object' && Object.keys(value).length == 0) {
+                return false;
+            }
+            return true;
+    },
+    generateUniqueId: function(a) {
+            var date = new Date();
+            var time = date.getTime();
+            return time + a + Math.random();
+    }
+
+};
+
+
+var sameSiteHandler = {
+
+    shouldEnableSameSiteNone: function(useragent) {
+
+        return !sameSiteHandler.isSameSiteNoneIncompatible(useragent);
+    },
+
+    isSameSiteNoneIncompatible :  function (useragent) {
+        return sameSiteHandler.hasWebKitBug(useragent) ||
+           sameSiteHandler.dropssameSiteCookies(useragent);
+    },
+    
+
+    hasWebKitBug: function (useragent) {
+        return sameSiteHandler.checkIosVersion(12, useragent) ||
+            (sameSiteHandler.checkMacosxVersion(10, 14, useragent) &&
+            (sameSiteHandler.checkSafari(useragent) || sameSiteHandler.checkMacEmbeddedBrowser(useragent)));
+    },
+   
+
+    dropssameSiteCookies: function(useragent) {
+        if (sameSiteHandler.checkUcBrowser(useragent)) {
+            return !sameSiteHandler.checkUcBrowserVersionAtLeast(12, 13, 2, useragent)
+        }
+        
+        return sameSiteHandler.checkChromiumBased(useragent , 51, 66);
+    },
+    
+
+
+    checkIosVersion: function (major, useragent) {
+        var regex = /\(iP.+; CPU .*OS (\d+)[_\d]*.*\) AppleWebKit\//;
+        var regexmatch = regex.exec(useragent);
+       
+        try{
+             return regexmatch[1] == major;
+
+        }catch(e) {
+            return false;
+        }    
+
+    },
+  
+    checkMacosxVersion: function(major, minor, useragent) {
+        var regex = /\(Macintosh;.*Mac OS X (\d+)_(\d+)[_\d]*.*\) AppleWebKit\//;
+        var regexmatch = regex.exec(useragent);
+    
+        try{
+             return (regexmatch[1] == major) &&
+                (regexmatch[2] == minor);
+        }catch(e) {
+            return false;
+        }
+       
+       
+
+    },
+
+    checkSafari: function(useragent) {
+        var safari_regex = "Version\/.* Safari\/";
+        return useragent.match(safari_regex) &&
+           !sameSiteHandler.checkChromiumBased(useragent,51,66);
+
+    },
+   
+    checkMacEmbeddedBrowser: function(useragent) {
+        var regex = "^Mozilla\/[\.\d]+ \(Macintosh;.*Mac OS X [_\d]+\) "
+                     + "AppleWebKit\/[\.\d]+ \(KHTML, like Gecko\)$";
+        return useragent.match(regex);
+    },
+  
+
+    checkChromiumBased: function (useragent , fromversion, toversion ) {
+        var regex = "Chrom(e|ium)";
+        if(useragent.match(regex)) {
+            regex = /Chrom[^ \/]+\/(\d+)[\.\d]* /;
+  
+            
+            var regexmatch = regex.exec(useragent);
+            
+            try{
+                var version = regexmatch[1];
+                return (version >= fromversion &&  version <= toversion);
+            }catch(e) {
+                return false;
+            }   
+            
+        }
+    },  
+  
+
+  
+
+    checkUcBrowser : function(useragent) {
+        var regex = "UCBrowser\/";
+        return useragent.match(regex);
+    },
+    
+
+    checkUcBrowserVersionAtLeast: function ( major,  minor,  build,  useragent) {
+        var regex = /UCBrowser\/(\d+)\.(\d+)\.(\d+)[\.\d]* /;
+        var regexmatch = regex.exec(useragent);
+        
+        try{
+             var major_version = regexmatch[1];
+            var minor_version = regexmatch[2];
+            var build_version = regexmatch[3];
+            if(major_version != major) {
+                return major_version > major;
+            }
+        
+            if(minor_version != minor) {
+                return minor_version > minor;
+            }
+        
+            return build_version >= build;
+        }catch(e) {
+            return false;
+        }
+       
+    }
+   
+
+};
+
+
+if (window.addEventListener) {
+    window.addEventListener('message', receiver, false); // NO I18N
+} else { // NO I18N
+    window.attachEvent('onmessage', receiver); // NO I18N
+}
+
+var data = {};
+data.type = 0;
+data.value = "loaded";
+// Address the embedder (the referrer) rather than broadcasting. Falls back to
+// "*" only when no referrer is available; the payload is a constant either way.
+var announceTargetOrigin = "*";
+try {
+    if (document.referrer) {
+        var referrerOriginMatch = /^https?:\/\/[^\/]+/i.exec(document.referrer);
+        if (referrerOriginMatch && isAllowedEmbedderOrigin(referrerOriginMatch[0])) {
+            announceTargetOrigin = referrerOriginMatch[0];
+        }
+    }
+} catch (referrerUnavailable) {}
+parent.postMessage(data, announceTargetOrigin);
+</script>
+
+
+</body></html>
